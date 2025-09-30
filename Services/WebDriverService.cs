@@ -1,0 +1,89 @@
+﻿using OpenQA.Selenium.Support.UI;
+using OpenQA.Selenium;
+using PyxisNice.Interfaces;
+using SeleniumExtras.WaitHelpers;
+
+public class WebDriverService : IWebDriverService
+{
+    private readonly IWebDriver _driver;
+    private readonly WebDriverWait _wait;
+
+    public WebDriverService(IWebDriver driver, WebDriverWait wait)
+    {
+        _driver = driver;
+        _wait = wait;
+    }
+
+    public async Task<IWebElement> WaitForElement(By by)
+    {
+        return await Task.Run(() => _wait.Until(ExpectedConditions.ElementToBeClickable(by)));
+    }
+
+    public async Task WaitForAndClickElement(By by, bool useJavaScriptClick = true, int delay = 1000)
+    {
+        var element = _wait.Until(ExpectedConditions.ElementToBeClickable(by));
+        if (element.Displayed && element.Enabled)
+        {
+            if (useJavaScriptClick)
+            {
+                var jsExecutor = (IJavaScriptExecutor)_driver;
+                jsExecutor.ExecuteScript("arguments[0].click();", element);
+            }
+            else
+            {
+                element.Click();
+            }
+            await Task.Delay(delay);
+        }
+        else
+        {
+            throw new ElementNotInteractableException("Elemento não está interagível.");
+        }
+    }
+
+    public async Task ClickElement(By by)
+    {
+        await WaitForAndClickElement(by);
+    }
+
+    public async Task NavigateToUrl(string url)
+    {
+        _driver.Navigate().GoToUrl(url);
+    }
+
+    public async Task<string> GetElementText(By by)
+    {
+        var element = await WaitForElement(by);
+        return element.Text;
+    }
+
+    public async Task SendKeys(By by, string keys)
+    {
+        var element = await WaitForElement(by);
+        element.SendKeys(keys);
+    }
+
+    public async Task WaitForElementToDisappear(By by)
+    {
+        await Task.Run(() => _wait.Until(ExpectedConditions.InvisibilityOfElementLocated(by)));
+    }
+
+    public async Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 60)
+    {
+        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutInSeconds));
+        await Task.Run(() => wait.Until(d => d.WindowHandles.Count < initialTabCount));
+    }
+
+    public void SwitchToIframe(By by)
+    {
+        var iframe = _wait.Until(ExpectedConditions.ElementIsVisible(by));
+        _driver.SwitchTo().Frame(iframe);
+    }
+
+    public void SwitchToDefaultContent()
+    {
+        _driver.SwitchTo().DefaultContent();
+    }
+
+    public IReadOnlyCollection<string> WindowHandles => _driver.WindowHandles;
+}
