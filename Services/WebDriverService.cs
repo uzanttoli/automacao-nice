@@ -68,7 +68,7 @@ public class WebDriverService : IWebDriverService
         await Task.Run(() => _wait.Until(ExpectedConditions.InvisibilityOfElementLocated(by)));
     }
 
-    public async Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 60)
+    public async Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 120)
     {
         var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutInSeconds));
         await Task.Run(() => wait.Until(d => d.WindowHandles.Count < initialTabCount));
@@ -86,4 +86,36 @@ public class WebDriverService : IWebDriverService
     }
 
     public IReadOnlyCollection<string> WindowHandles => _driver.WindowHandles;
+
+    public async Task WaitForPageToLoadAsync(int timeoutSeconds = 90)
+    {
+        var wait = new WebDriverWait(new SystemClock(), _driver, TimeSpan.FromSeconds(timeoutSeconds), TimeSpan.FromMilliseconds(500));
+        wait.Until(d =>
+        {
+            try
+            {
+                return ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState").ToString() == "complete";
+            }
+            catch
+            {
+                return false;
+            }
+        });
+    }
+
+    public async Task<bool> ElementExistsAsync(By by)
+    {
+        return await Task.Run(() =>
+        {
+            try
+            {
+                return _driver.FindElements(by).Count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        });
+    }
+
 }

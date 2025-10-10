@@ -18,7 +18,8 @@ namespace PyxisNice.Reports
         {
             await ReportUtils.NavegarEBaixarRelatorios(webDriverService);
             Console.WriteLine("# Baixando ACTIVE_AGENTS");
-            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']");
+            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, "https://home-c51.nice-incontact.com/inContact/Manage/Reports/ActiveAgents.aspx?UHRequest=1");
+            //await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']");
             await Task.Delay(2000);
 
             string activeAgentsFilePath = Path.Combine(downloadDirectory, "ActiveAgents.xlsx");

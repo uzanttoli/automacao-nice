@@ -19,7 +19,8 @@ namespace PyxisNice.Reports
         {
             await ReportUtils.NavegarEBaixarRelatorios(webDriverService);
             Console.WriteLine("# Baixando IC_REPORTS_AGENT_SUMMARY");
-            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']", false);
+            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, "https://home-c51.nice-incontact.com/inContact/Manage/Reports/CustomReports/AgentSummary.aspx?UHRequest=1", false);
+            //await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']", false);
             await Task.Delay(2000);
 
             string icReportsAgentSummaryFilePath = Path.Combine(downloadDirectory, "IC_Reports_AgentSummary.xlsx");

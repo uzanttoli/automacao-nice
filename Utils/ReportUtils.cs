@@ -2,6 +2,8 @@
 using OpenQA.Selenium;
 using PyxisNice.Interfaces;
 using System.Diagnostics;
+using SeleniumExtras.WaitHelpers;
+using System.Text;
 
 namespace PyxisNice.Utils
 {
@@ -17,9 +19,17 @@ namespace PyxisNice.Utils
         {
             try
             {
+                Logger.LogInfo($"Iniciando download do relatório: {relatorioSelector}");
+
+                // ----------------- Direcionar para pagina de download -----------------
                 Console.WriteLine($"Tentando clicar no relatório com o seletor: {relatorioSelector}");
-                await webDriverService.ClickElement(By.CssSelector(relatorioSelector));
+                //await webDriverService.ClickElement(By.CssSelector(relatorioSelector));
+                await webDriverService.NavigateToUrl(relatorioSelector);
+                await webDriverService.WaitForPageToLoadAsync();
                 await Task.Delay(5000);
+
+
+                // ----------------- Clicar no botão 'Executar Relatório' se for manual -----------------
 
                 // Clicar no botão "Executar Relatório" se relatorioManual for true
                 if (relatorioManual)
@@ -36,6 +46,21 @@ namespace PyxisNice.Utils
                     await webDriverService.WaitForElementToDisappear(By.Id("ctl00_ctl00_ctl00_BaseContent_ReportContent_reportViewerControl_AsyncWait_Wait"));
                 }
 
+                // ----------------- Clicar no relatório selecionado -----------------
+                // Verificar se o elemento existe na página antes de prosseguir
+                var exportButtonId = "ctl00_ctl00_ctl00_BaseContent_ReportContent_reportViewerControl_ctl05_ctl04_ctl00_Button";
+                bool elementoExiste = await webDriverService.ElementExistsAsync(By.Id(exportButtonId));
+
+                if (!elementoExiste)
+                {
+                    Console.WriteLine($"[AVISO] Elemento '{exportButtonId}' não encontrado na página. Abortando execução.");
+                    return;
+                }
+
+                Console.WriteLine($"[OK] Elemento '{exportButtonId}' encontrado. Prosseguindo...");
+
+                // ----------------- Exportar para Excel -----------------
+
                 await Task.Delay(3000);
                 Console.WriteLine("Tentando clicar no botão de exportação...");
                 await webDriverService.ClickElement(By.Id("ctl00_ctl00_ctl00_BaseContent_ReportContent_reportViewerControl_ctl05_ctl04_ctl00_Button"));
@@ -49,6 +74,9 @@ namespace PyxisNice.Utils
             }
             catch (Exception ex)
             {
+
+                
+                
                 try
                 {
                     string audioFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "error-sound.wav");
@@ -68,7 +96,25 @@ namespace PyxisNice.Utils
                 {
                     Console.WriteLine($"Erro ao tentar reproduzir o áudio: {audioEx.Message}");
                 }
+
+                string[] parametros = { $"Erro ao baixar relatorio: {relatorioSelector} processado em ReportUtils", $@"<html>
+                                                                                                <body>
+                                                                                                    <h2>Olá!</h2>
+                                                                                                    <p>Este é um <strong>alerta de erro na automação do NICE</strong>.</p>
+                                                                                                    <p>Necessário verificar se comprometeu sua execução...</p>
+                                                                                                    <ul>
+                                                                                                      <li>Erro:
+                                                                                                        <ul>
+                                                                                                         <li>{ex.Message}</li>
+                                                                                                        </ul>
+                                                                                                      </li>
+                                                                                                     </ul>
+                                                                                                     <p>Segue logs de erro em anexo...</p>
+                                                                                                </body>
+                                                                                           </html>"};
+                SendEmail.Executar(parametros);
                 LoggerUtils.ConsoleError($"Erro ao baixar o relatório com o seletor {relatorioSelector}: {ex.Message}");
+                Logger.LogError(ex, $"BaixarRelatorioEspecifico - Selector: {relatorioSelector}");
                 Console.WriteLine($"Erro ao baixar o relatório com o seletor {relatorioSelector}: {ex.Message}");
                 throw;
             }
@@ -145,6 +191,12 @@ namespace PyxisNice.Utils
             await databaseService.ExecuteProcedureAsync(procedureName, "@CAMINHO", filePath);
         }
 
+        public static async Task NavegarEDownloadMyDashboard(IWebDriver driver, WebDriverWait wait, IFileService fileService, IExcelService excelService, string downloadDirectory, string targetDirectory, IDatabaseService databaseService, IWebDriverService webDriverService, string reportId)
+        {
+            await SelecionarPainel(driver, wait, reportId);
+
+        }
+
         public static async Task NavegarEDownloadDashboard(IWebDriver driver, WebDriverWait wait, IFileService fileService, IExcelService excelService, string downloadDirectory, string targetDirectory, IDatabaseService databaseService, IWebDriverService webDriverService, int reportId)
         {
             await webDriverService.WaitForAndClickElement(By.Id("Dashboards"));
@@ -202,6 +254,46 @@ namespace PyxisNice.Utils
             {
                 throw new Exception($"Erro ao executar o arquivo de registro: {regFilePath}");
             }
+        }
+
+        public static async Task SelecionarPainel(IWebDriver driver, WebDriverWait wait, string painelNome)
+        {
+            // Clica no dropdown
+            var dropdownTrigger = wait.Until(ExpectedConditions.ElementToBeClickable(
+                By.CssSelector("div.ui-select-container")));
+            dropdownTrigger.Click();
+
+            // Busca o campo de input interno
+            var searchInput = wait.Until(ExpectedConditions.ElementIsVisible(
+                By.CssSelector("input.ui-select-search")));
+            searchInput.Clear();
+            searchInput.SendKeys(painelNome);
+            
+            searchInput.SendKeys(Keys.Enter);
+            //var option = wait.Until(ExpectedConditions.ElementToBeClickable(
+            //    By.XPath($"//div[contains(@class,'ui-select-choices-row')]//span[contains(text(),'{painelNome}')]")));
+            
+            
+            //await Task.Delay(2000);
+            
+            //option.Click();
+        }
+
+        public static async void RemoverQualificadoresAspas(string filePath)
+        {
+
+            // Dentro da Store Procedure o rowterminator precisa está configurado como '0x0A'
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException("Arquivo CSV não encontrado na pasta:", filePath);
+            }
+
+
+            string content = File.ReadAllText(filePath);
+
+            content = content.Replace("\"", "");
+
+            File.WriteAllText(filePath, content, Encoding.UTF8);
         }
 
     }

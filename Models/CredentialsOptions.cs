@@ -14,6 +14,7 @@ namespace PyxisNice.Models
         public int AgentTimeCard { get; set; }
         public int IC_Reports_AgentSummary { get; set; }
         public int SkillSummary { get; set; }
+        public string SkillSummary_V2 { get; set; }
     }
 
     public class Account

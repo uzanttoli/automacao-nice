@@ -14,7 +14,7 @@ public class DatabaseService : IDatabaseService
                 using (SqlCommand command = new SqlCommand(procedureName, connection))
                 {
                     command.CommandType = System.Data.CommandType.StoredProcedure;
-                    command.CommandTimeout = 60;
+                    command.CommandTimeout = 180;
 
                     if (parameterValue != null && parameterKey != null)
                     {
@@ -28,6 +28,8 @@ public class DatabaseService : IDatabaseService
         {
             Console.WriteLine($"Erro ao executar PROCEDURE: {ex.Message}");
             Console.WriteLine($"StackTrace: {ex.StackTrace}");
+
+            //throw new Exception($"Falha ao executar a procedure {procedureName}", ex);
         }
     }
 

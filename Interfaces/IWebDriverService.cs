@@ -9,6 +9,8 @@ namespace PyxisNice.Interfaces
         Task WaitForAndClickElement(By by, bool useJavaScriptClick = true, int delay = 1000);
         Task ClickElement(By by);
         Task NavigateToUrl(string url);
+        Task WaitForPageToLoadAsync(int timeoutSeconds = 30);
+        Task<bool> ElementExistsAsync(By by);
         Task<string> GetElementText(By by);
         Task SendKeys(By by, string keys);
         Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 180);

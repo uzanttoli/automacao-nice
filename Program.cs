@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using PyxisNice.Reports;
 using Microsoft.Extensions.Configuration;
 using PyxisNice.Models;
+using PyxisNice.Enums;
 
 class Program
 {
@@ -81,7 +82,7 @@ class Program
 
         driver = new ChromeDriver(chromeDriverService, options);
 
-        WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromSeconds(240));
+        WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromMinutes(5));
 
         IWebDriverService webDriverService = new WebDriverService(driver, wait);
         IFileService fileService = new FileService();
@@ -99,27 +100,53 @@ class Program
             Console.WriteLine("Aguardando 1 minuto antes de iniciar a execução...");
             await Task.Delay(TimeSpan.FromMinutes(1));
 
+            bool startAutomotationImmediate = false;
+            int timeDefault = 15;
+
+            Console.WriteLine("Deseja iniciar o processamento agora?");
+            Console.WriteLine("1. SIM");
+            Console.WriteLine("2. NÃO");
+
+            var currentInput = Console.ReadLine() ?? String.Empty;
+
+            if(Enum.TryParse<CurrentReprocessEnum>(currentInput, true, out var currentReprocessEnum))
+            {
+                if(currentReprocessEnum == CurrentReprocessEnum.Sim)
+                {
+                    startAutomotationImmediate = true;
+                    Console.WriteLine("Inicialização imediata solicitada (sem esperar o ciclo de 15 minutos).");
+                }
+                else
+                {
+                    Console.WriteLine("Aguardando o próximo intervalo de 15 minutos...");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Entrada inválida. Mantendo intervalo normal de 15 minutos.");
+            }
+
             while (true)
             {
                 try
                 {
                     var currentTime = DateTime.Now;
 
-                    // Verifica se está no intervalo de pausa (01:45 - 05:45)
-                    //if (currentTime.TimeOfDay >= new TimeSpan(1, 45, 0) && currentTime.TimeOfDay < new TimeSpan(5, 45, 0))
-                    //{
-                    //    LoggerUtils.ConsoleHeader($"Automação pausada entre 01:45 e 05:45. Tentando capturar token automaticamente...");
-
-                    //    // Aguarda 2 minutos antes de tentar novamente
-                    //    await Task.Delay(TimeSpan.FromMinutes(2));
-                    //    continue;
-                    //}
-
-                    // Execução normal fora do intervalo de pausa
-                    if (currentTime.Minute % 15 == 0)
+                    if (startAutomotationImmediate)
                     {
-                        LoggerUtils.ConsoleHeader($"Iniciando execução em: {currentTime}");
-                        await ExecutarDownloadEMovimentacao(webDriverService, fileService, databaseService, excelService, downloadDirectory, targetDirectory, driver, wait, activeAccount,DateTime.Now);
+                        LoggerUtils.ConsoleHeader($"Iniciando execução imediata em: {currentTime}");
+                        await ExecutarDownloadEMovimentacao(webDriverService, fileService, databaseService, excelService, downloadDirectory, targetDirectory, driver, wait, activeAccount, DateTime.Now);
+
+                        await NavegadorUtils.LimparCacheENavegacao(driver);
+
+                        startAutomotationImmediate = false;
+                    }
+                    else if (currentTime.Minute % timeDefault == 0)
+                    {
+                        LoggerUtils.ConsoleHeader($"Iniciando execução programada em: {currentTime}");
+                        await ExecutarDownloadEMovimentacao(webDriverService, fileService, databaseService, excelService, downloadDirectory, targetDirectory, driver, wait, activeAccount, DateTime.Now);
+
+                        await NavegadorUtils.LimparCacheENavegacao(driver);
                     }
                     else
                     {
@@ -130,7 +157,7 @@ class Program
                             await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                             LoggerUtils.ConsoleHeader("Refresh para preservação do token...");
                         }
-                        catch(Exception ex)
+                        catch (Exception ex)
                         {
                             Console.WriteLine($"Ocorreu um erro ao tentar atualizar a página: {ex.Message}");
                         }
@@ -142,27 +169,26 @@ class Program
                 {
                     Console.WriteLine($"Erro ao clicar em um elemento: {ex.Message}. Tentando novamente após 5 minutos...");
                     await Task.Delay(TimeSpan.FromMinutes(5));
-                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/reporting/#/wfo");
+                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                 }
                 catch (WebDriverException ex) when (ex.Message.Contains("404") || ex.Message.Contains("NoSuchKey"))
                 {
                     Console.WriteLine($"Erro de navegação detectado: {ex.Message}. Tentando novamente após 5 minutos...");
                     await Task.Delay(TimeSpan.FromMinutes(5));
-                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/reporting/#/wfo");
+                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Erro inesperado: {ex.Message}. Tentando novamente após 5 minutos...");
                     await Task.Delay(TimeSpan.FromMinutes(5));
-                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/reporting/#/wfo");
+                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                 }
             }
-
-
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Erro durante a execução: {ex.Message}");
+            await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
         }
     }
 
@@ -174,7 +200,7 @@ class Program
         int reportIdActiveAgents = activeAccount.Reports.ActiveAgents;
         int reportIdActiveContacts = activeAccount.Reports.ActiveContacts;
         int reportIdAgentTimeCard = activeAccount.Reports.AgentTimeCard;
-        int reportIdSkillSummary = activeAccount.Reports.SkillSummary;
+        string reportIdSkillSummary = activeAccount.Reports.SkillSummary_V2;
 
         // Agora instanciamos as classes passando o compId correto
         var relatorioProcessors = new Dictionary<Relatorio, IRelatorioProcessor>
@@ -188,12 +214,12 @@ class Program
             { Relatorio.AGENT_TIME_CARD,
                 new AgentTimeCardProcessor(reportIdAgentTimeCard)
             },
+            { Relatorio.ACTIVE_CONTACT,
+                new ActiveContactProcessor(reportIdActiveContacts)
+            },
             { Relatorio.SKILL_SUMMARY,
                 new SkillSummaryProcessor(reportIdSkillSummary)
             },
-            { Relatorio.ACTIVE_CONTACT,
-                new ActiveContactProcessor(reportIdActiveContacts)
-            }
         };
 
         var relatoriosComErro = new List<KeyValuePair<Relatorio, IRelatorioProcessor>>();
@@ -207,8 +233,26 @@ class Program
             catch (Exception ex)
             {
                 Console.WriteLine($"Erro ao processar o relatório {relatorio.Key}: {ex.Message}. Continuando com o próximo relatório...");
-
+                await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                 relatoriosComErro.Add(relatorio);
+
+                Logger.LogError(ex, $"Erro ao processar relatório: {relatorio.Key}");
+
+                string[] parametros = { $"Erro ao baixar relatorio: {relatorio.Key} processado em Program", $@"<html>
+                                                                                            <body>
+                                                                                                <h2>Olá!</h2>
+                                                                                                <p>Este é um <strong>alerta de erro na automação do NICE</strong>.</p>
+                                                                                                <p>Necessário verificar se comprometeu sua execução</p>
+                                                                                                <ul>
+                                                                                                    <li>Erro:
+                                                                                                        <ul>
+                                                                                                            <li>{ex.Message}</li>
+                                                                                                        </ul>
+                                                                                                    </li>
+                                                                                                </ul>
+                                                                                            </body>
+                                                                                           </html>" };
+                SendEmail.Executar(parametros);
             }
         }
 
@@ -234,6 +278,7 @@ class Program
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Falha ao reprocessar {relatorio.Key}: {ex.Message}");
+                    await webDriverService.NavigateToUrl("https://na1.nice-incontact.com/apps/#/reporting/wfo");
                 }
             }
         }

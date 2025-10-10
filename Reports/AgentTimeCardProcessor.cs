@@ -19,7 +19,8 @@ namespace PyxisNice.Reports
         {
             await ReportUtils.NavegarEBaixarRelatorios(webDriverService);
             Console.WriteLine("# Baixando AGENT_TIME_CARD");
-            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']", true, true);
+            await ReportUtils.BaixarRelatorioEspecifico(webDriverService, "https://home-c51.nice-incontact.com/inContact/Manage/Reports/CustomReports/AgentTimeCard.aspx?UHRequest=1", true, true);
+            //await ReportUtils.BaixarRelatorioEspecifico(webDriverService, $"div[comp-id='{_compId}']", true, true);
             await Task.Delay(5000);
 
             string agentTimeCardFilePath = Path.Combine(downloadDirectory, "AgentTimeCard.xlsx");

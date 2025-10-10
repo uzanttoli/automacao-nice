@@ -26,6 +26,19 @@ namespace PyxisNice.Utils
             options.AddUserProfilePreference("profile.default_content_setting_values.media_stream_mic", 2);
             options.AddUserProfilePreference("profile.default_content_setting_values.media_stream_camera", 2);
 
+            //Adicionado para limpeza de cache
+            //options.AddArgument("--incognito");
+            options.AddArgument("--disable-application-cache");
+            options.AddArgument("--disk-cache-size=0");
+            //options.AddArgument("--no-sandbox");
+            //options.AddArgument("--disable-gpu");
+
+            //string tempProfileDir = Path.Combine(Path.GetTempPath(), "chromeProfile_" + Guid.NewGuid().ToString());
+            //options.AddArgument($"--user-data-dir={tempProfileDir}");
+
+            //options.AddArgument("--incognito");
+            //options.AddArgument("--user-data-dir=" + Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+
             return options;
         }
     }
