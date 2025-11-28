@@ -68,10 +68,47 @@ public class WebDriverService : IWebDriverService
         await Task.Run(() => _wait.Until(ExpectedConditions.InvisibilityOfElementLocated(by)));
     }
 
-    public async Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 120)
+    public async Task<bool> WaitForTabToCloseAsync(int initialTabCount, int timeoutInSeconds = 300)
     {
-        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutInSeconds));
-        await Task.Run(() => wait.Until(d => d.WindowHandles.Count < initialTabCount));
+        //var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutInSeconds));
+        //await Task.Run(() => wait.Until(d => d.WindowHandles.Count < initialTabCount));
+
+        try
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutInSeconds))
+            {
+                PollingInterval = TimeSpan.FromSeconds(1)
+            };
+
+            wait.IgnoreExceptionTypes(typeof(NoSuchWindowException), typeof(WebDriverException));
+
+            await Task.Run(() =>
+            {
+                wait.Until(d =>
+                {
+                    try
+                    {
+                        return d.WindowHandles.Count < initialTabCount;
+                    }
+                    catch (WebDriverException)
+                    {
+                        return true;
+                    }
+                });
+            });
+
+            return true;
+        }
+        catch (WebDriverTimeoutException)
+        {
+            Console.WriteLine($"[AVISO] Timeout: aba não foi fechada após {timeoutInSeconds} segundos.");
+            return false;
+        }
+        catch (WebDriverException ex)
+        {
+            Console.WriteLine($"[ERRO] Driver falhou durante espera: {ex.Message}");
+            return false;
+        }
     }
 
     public void SwitchToIframe(By by)

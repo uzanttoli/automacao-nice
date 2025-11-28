@@ -18,16 +18,8 @@ namespace PyxisNice.Utils
             try
             {
 
-                //var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(timeoutEmSegundos));
-                // PLANO B: Se o código abaixo ainda falhar, troque a linha abaixo por:
-                // wait.Until(d => d.FindElement(By.CssSelector(".ag-row")));
-                // Isso vai esperar uma LINHA de dados aparecer, não apenas a estrutura do grid.
-                //wait.Until(d => d.FindElement(By.CssSelector("[ag-grid]")));
-
-                //var jsExecutor = (IJavaScriptExecutor)driver;
-
                 IJavaScriptExecutor js = (IJavaScriptExecutor)driver;
-                // Script V2: Mais robusto, com múltiplas tentativas de acesso à API.
+                
                 string script = @"const gridEl = document.querySelector('[ag-grid]');
 
                                     const scope = angular.element(gridEl).scope();

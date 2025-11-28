@@ -28,8 +28,8 @@ namespace PyxisNice.Utils
 
             //Adicionado para limpeza de cache
             //options.AddArgument("--incognito");
-            options.AddArgument("--disable-application-cache");
-            options.AddArgument("--disk-cache-size=0");
+            //options.AddArgument("--disable-application-cache");
+            //options.AddArgument("--disk-cache-size=0");
             //options.AddArgument("--no-sandbox");
             //options.AddArgument("--disable-gpu");
 
@@ -38,6 +38,10 @@ namespace PyxisNice.Utils
 
             //options.AddArgument("--incognito");
             //options.AddArgument("--user-data-dir=" + Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+
+            options.AddArgument("--disable-logging");
+            options.AddArgument("--log-level=3");
+            options.AddArgument("--no-sandbox");
 
             return options;
         }

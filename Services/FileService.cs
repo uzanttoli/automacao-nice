@@ -3,6 +3,29 @@ using PyxisNice.Utils;
 
 public class FileService : IFileService
 {
+
+    public void DeleteFileInDirectory(string directoryFile, string nameFile)
+    {
+        if (Directory.Exists(directoryFile))
+        {
+            string file = Path.Combine(directoryFile, nameFile);
+            //Console.WriteLine(file);
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+                ConsoleWriteLine($"Arquivo deletado: {file}");
+            }
+            else
+            {
+                ConsoleWriteLine($"Arquivo não existe: {file}");
+            }
+        }
+        else
+        {
+            ConsoleWriteLine($"Diretório não encontrado: {directoryFile}");
+        }
+    }
+
     public void DeleteAllFilesInDirectory(string directoryPath)
     {
         if (Directory.Exists(directoryPath))

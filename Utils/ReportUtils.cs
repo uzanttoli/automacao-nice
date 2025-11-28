@@ -23,8 +23,8 @@ namespace PyxisNice.Utils
 
                 // ----------------- Direcionar para pagina de download -----------------
                 Console.WriteLine($"Tentando clicar no relatório com o seletor: {relatorioSelector}");
-                //await webDriverService.ClickElement(By.CssSelector(relatorioSelector));
-                await webDriverService.NavigateToUrl(relatorioSelector);
+                await webDriverService.ClickElement(By.CssSelector(relatorioSelector));
+                //await webDriverService.NavigateToUrl(relatorioSelector);
                 await webDriverService.WaitForPageToLoadAsync();
                 await Task.Delay(5000);
 
@@ -69,14 +69,12 @@ namespace PyxisNice.Utils
                 await webDriverService.ClickElement(By.CssSelector("a[title='Excel']"));
                 int initialTabCount = webDriverService.WindowHandles.Count;
                 Console.WriteLine("Aguardando o fechamento da aba de exportação...");
-                await webDriverService.WaitForTabToClose(initialTabCount);
+                //await webDriverService.WaitForTabToClose(initialTabCount);
+                await webDriverService.WaitForTabToCloseAsync(initialTabCount);
 
             }
             catch (Exception ex)
             {
-
-                
-                
                 try
                 {
                     string audioFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "error-sound.wav");
@@ -96,23 +94,7 @@ namespace PyxisNice.Utils
                 {
                     Console.WriteLine($"Erro ao tentar reproduzir o áudio: {audioEx.Message}");
                 }
-
-                string[] parametros = { $"Erro ao baixar relatorio: {relatorioSelector} processado em ReportUtils", $@"<html>
-                                                                                                <body>
-                                                                                                    <h2>Olá!</h2>
-                                                                                                    <p>Este é um <strong>alerta de erro na automação do NICE</strong>.</p>
-                                                                                                    <p>Necessário verificar se comprometeu sua execução...</p>
-                                                                                                    <ul>
-                                                                                                      <li>Erro:
-                                                                                                        <ul>
-                                                                                                         <li>{ex.Message}</li>
-                                                                                                        </ul>
-                                                                                                      </li>
-                                                                                                     </ul>
-                                                                                                     <p>Segue logs de erro em anexo...</p>
-                                                                                                </body>
-                                                                                           </html>"};
-                SendEmail.Executar(parametros);
+                             
                 LoggerUtils.ConsoleError($"Erro ao baixar o relatório com o seletor {relatorioSelector}: {ex.Message}");
                 Logger.LogError(ex, $"BaixarRelatorioEspecifico - Selector: {relatorioSelector}");
                 Console.WriteLine($"Erro ao baixar o relatório com o seletor {relatorioSelector}: {ex.Message}");

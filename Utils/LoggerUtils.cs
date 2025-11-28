@@ -16,7 +16,7 @@ namespace PyxisNice.Utils
             Console.WriteLine("#########################################");
             Console.WriteLine("################ By: CCO ################");
             Console.WriteLine("#### Diego Passos, Uanderson Oliveira ###");
-            Console.WriteLine("#### Carlos Eduardo, Ullisses Azevedo ###");
+            Console.WriteLine("#### Carlos Eduardo                   ###");
             Console.WriteLine("\r\n");
             Console.WriteLine("██████╗ ██╗   ██╗██╗  ██╗██╗███████╗\r\n██╔══██╗╚██╗ ██╔╝╚██╗██╔╝██║██╔════╝\r\n██████╔╝ ╚████╔╝  ╚███╔╝ ██║███████╗\r\n██╔═══╝   ╚██╔╝   ██╔██╗ ██║╚════██║\r\n██║        ██║   ██╔╝ ██╗██║███████║\r\n╚═╝        ╚═╝   ╚═╝  ╚═╝╚═╝╚══════╝\r\n                                    ");
             Console.WriteLine("############# Automação Nice #############");

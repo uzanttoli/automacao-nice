@@ -48,6 +48,10 @@ namespace PyxisNice.Reports
             await Task.Delay(2000);
 
             Console.WriteLine("## - ## EXECUTADO COM SUCESSO! ## - ##");
+
+            // Redirecionar para tela de relatorios
+            Console.WriteLine("# Processado com sucesso, redirecionando para tela principal.");
+            await ReportUtils.NavegarEBaixarRelatorios(webDriverService);
         }
     }
 

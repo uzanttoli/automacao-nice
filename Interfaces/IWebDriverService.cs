@@ -13,7 +13,7 @@ namespace PyxisNice.Interfaces
         Task<bool> ElementExistsAsync(By by);
         Task<string> GetElementText(By by);
         Task SendKeys(By by, string keys);
-        Task WaitForTabToClose(int initialTabCount, int timeoutInSeconds = 180);
+        Task<bool> WaitForTabToCloseAsync(int initialTabCount, int timeoutInSeconds = 300);
         Task WaitForElementToDisappear(By by);
         IReadOnlyCollection<string> WindowHandles { get; }
 
